@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CEDIS Manush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/*
+VOICE: claro y operativo, como el pizarrón de un almacén bien llevado.
+IDEA: la etiqueta de embarque: cada mueble es una etiqueta que avanza por el andén.
+PICTURE: el tablero de etapas, con tarjetas-etiqueta de cartón y folio grande.
+COLOUR and TYPE: blanco, tinta, cartón kraft de apoyo, rojo de seguridad para lo urgente; Archivo ancho + Inter.
+LAYOUT: barra superior con indicadores, tablero a todo lo ancho, panel lateral con el siguiente paso.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121110);--ink:light-dark(#171512,#efeae3);--mut:light-dark(#6b645b,#a39a8f);--line:light-dark(#e6e0d7,#2c2925);--kraft:light-dark(#d9bf94,#8a6d43);--kraftbg:light-dark(#f5ecdc,#221d16);--card:light-dark(#fff,#1b1917);--red:#d4311c;--ok:light-dark(#2f6b3f,#7cc58e);--warn:light-dark(#9a5b00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.lbl{font-family:Archivo,Inter,sans-serif;font-stretch:112%}
+h1{font-size:26px;line-height:1.05;margin:0;font-weight:800}
+h2{font-size:22px;margin:0 0 12px;font-weight:800}
+h3{font-size:15px;margin:0 0 8px;font-weight:700}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.link{background:none;border:0;padding:6px 0;color:var(--mut);text-decoration:underline;min-height:36px}
+header{border-bottom:3px solid var(--ink);padding:14px max(3vw,14px) 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top .sp{flex:1}
+.who{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px}
+.who select{width:auto;min-height:38px;padding:4px 8px}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:10px}
+nav a{flex:none;padding:10px 14px;color:var(--mut);text-decoration:none;font-weight:600;border-radius:6px 6px 0 0}
+nav a.on{background:var(--ink);color:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--bg);padding:12px max(3vw,14px)}
+.kpi b{display:block;font:800 30px/1 Archivo,sans-serif;font-stretch:112%}
+.kpi span{color:var(--mut);font-size:13px}
+.kpi.alert b{color:var(--red)}
+main{padding:16px max(3vw,14px) 60px}
+.banner{background:var(--kraftbg);border:1px dashed var(--kraft);padding:10px 14px;border-radius:6px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tools input{max-width:320px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.col{background:var(--kraftbg);border-radius:8px;padding:8px;scroll-snap-align:start;min-height:300px}
+.col h3{display:flex;justify-content:space-between;padding:4px 4px 8px;border-bottom:2px solid var(--kraft);margin-bottom:8px}
+.col h3 small{font-family:Inter;color:var(--mut);font-weight:500}
+.tag{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 10px 10px 18px;margin-bottom:8px;position:relative;box-shadow:0 1px 0 var(--line)}
+.tag::before{content:"";position:absolute;left:6px;top:12px;width:6px;height:6px;border-radius:50%;border:1.5px solid var(--kraft)}
+.tag .f{font:800 17px/1.1 Archivo,sans-serif;font-stretch:112%}
+.tag .m{font-weight:600;margin:2px 0}
+.tag .c{color:var(--mut);font-size:13px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:12px;padding:1px 7px;border-radius:10px;background:var(--kraftbg);white-space:nowrap}
+.chip.r{background:var(--red);color:#fff}.chip.w{color:var(--warn);border:1px solid currentColor;background:none}.chip.g{color:var(--ok);border:1px solid currentColor;background:none}
+.empty{color:var(--mut);font-size:13px;padding:8px 4px}
+.hero{max-width:640px;padding:30px 0}
+.hero p{color:var(--mut)}
+/* panel */
+.shade{position:fixed;inset:0;background:#0007;z-index:20;display:none}
+.shade.on{display:block}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:21;overflow-y:auto;transform:translateX(100%);transition:transform .2s;border-left:3px solid var(--ink)}
+aside.on{transform:none}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+.ah{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;position:sticky;top:0;background:var(--bg);z-index:1}
+.ah .x{margin-left:auto}
+.ab{padding:16px 18px}
+.steps{display:flex;gap:3px;margin:12px 0 4px}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps i.d{background:var(--kraft)}.steps i.n{background:var(--ink)}
+.box{border:2px solid var(--ink);border-radius:8px;padding:14px;margin:14px 0}
+.box.soft{border:1px solid var(--line)}
+.rule{font-size:13px;color:var(--mut);border-left:3px solid var(--kraft);padding-left:8px;margin:8px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
+label.f>input,label.f>select,label.f>textarea{margin-top:3px;color:var(--ink)}
+.ck{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}
+.ck input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:1px}
+.msg{background:var(--kraftbg);border-radius:6px;padding:10px;margin:8px 0;font-size:14px;white-space:pre-wrap}
+.log{font-size:13px;color:var(--mut);list-style:none;padding:0;margin:0}
+.log li{padding:5px 0;border-bottom:1px solid var(--line)}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}dl.kv dt{color:var(--mut)}dl.kv dd{margin:0}
+/* tables & views */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media(max-width:900px){.week{grid-template-columns:1fr}}
+.day{border-top:3px solid var(--ink);padding-top:6px;min-height:120px}
+.day.today{border-color:var(--red)}
+.day .d{font:800 15px Archivo,sans-serif;font-stretch:112%;display:flex;justify-content:space-between}
+.day .d small{font-family:Inter;color:var(--mut);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.tile{border-top:3px solid var(--ink);padding-top:8px}
+.tile b{font:800 clamp(30px,5vw,44px)/1 Archivo,sans-serif;font-stretch:112%}
+.tile p{margin:4px 0 0;color:var(--mut);font-size:13px}
+.bar{display:grid;grid-template-columns:9em 1fr 3em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bar div{height:14px;background:var(--line);border-radius:3px;overflow:hidden}.bar div i{display:block;height:100%;background:var(--kraft)}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;z-index:40;display:none;max-width:90vw}
+@media(max-width:600px){header{position:static}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>CEDIS · Manush</h1>
+    <span class="sp"></span>
+    <label class="who">Soy
+      <select id="who"><option>Malú</option><option>Humberto</option><option>Diseño</option><option>Administración</option><option>Coordinación</option><option>Álvaro</option><option>Brayan Daniel</option><option>Diego</option><option>Ventas</option></select>
+    </label>
+    <button class="btn pri" data-act="nuevo">+ Mueble</button>
+  </div>
+  <nav id="nav">
+    <a href="#tablero">Tablero</a><a href="#entregas">Programa de entregas</a><a href="#reprocesos">Reprocesos</a><a href="#indicadores">Indicadores</a><a href="#datos">Importar / exportar</a>
+  </nav>
+</header>
+<section class="kpis" id="kpis"></section>
+<main id="main"><p class="empty">Cargando…</p></main>
+<div class="shade" id="shade" data-act="cerrar"></div>
+<aside id="panel" aria-label="Detalle del mueble"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const STAGES=[
+ {id:'transito',n:'Por llegar',h:'Con el maquilador'},
+ {id:'calidad',n:'Revisión de calidad',h:'Estructura y estética'},
+ {id:'reproceso',n:'En reproceso',h:'Regresó a corregir'},
+ {id:'empaque',n:'Empaque',h:'Calidad aprobada'},
+ {id:'liberacion',n:'Por liberar',h:'Liquidación y Vo.Bo.'},
+ {id:'programar',n:'Por programar',h:'Listo para salir'},
+ {id:'programado',n:'Entrega programada',h:'Fecha y cuadrilla'},
+ {id:'ruta',n:'En ruta',h:'Salió del CEDIS'},
+ {id:'entregado',n:'Entregado',h:'Con conformidad'}];
+const SI=Object.fromEntries(STAGES.map((s,i)=>[s.id,i]));
+const CK={
+ estructura:['Estructura firme, sin movimiento','Uniones y ensambles completos','Patas niveladas, sin cojeo','Herrajes y mecanismos funcionan','Medidas conforme a la orden'],
+ estetica:['Acabado y color conforme a muestra','Tapiz o tela sin defectos, costuras rectas','Sin golpes, rayones ni manchas','Detalles conforme al diseño'],
+ empaque:['Limpieza final del mueble','Esquinas y cantos protegidos','Emplayado o cobija completa','Piezas sueltas y herrajes en bolsa etiquetada','Etiqueta con folio, cliente y número de bulto','Fotos del mueble empacado']};
+const CREW=['Álvaro','Brayan Daniel','Diego'];
+const S={m:[],r:[],db:null,mode:'cargando',demo:false,q:'',open:null,week:0,writeQ:{}};
+
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>{d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pd=s=>{const[a,b,c]=String(s).split('-');return new Date(+a,b-1,+c)};
+const today=()=>iso();
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const fmt=s=>s?pd(s).toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}):'—';
+const fmtS=s=>s?pd(s).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'—';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const who=()=>document.getElementById('who').value;
+const $=id=>document.getElementById(id);
+const val=id=>($(id)?.value||'').trim();
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
+try{const w=localStorage.getItem('cedis.who');if(w)$('who').value=w}catch(e){}
+$('who').addEventListener('change',()=>{try{localStorage.setItem('cedis.who',who())}catch(e){}});
+
+/* ---------- datos ---------- */
+const LKEY='cedis.local.v1';
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LKEY)||'{}');S.m=d.m||[];S.r=d.r||[]}catch(e){S.m=[];S.r=[]}}
+function saveLocal(){if(S.demo)return;try{localStorage.setItem(LKEY,JSON.stringify({m:S.m,r:S.r}))}catch(e){}}
+function put(kind,obj){
+  const arr=kind==='m'?S.m:S.r;const i=arr.findIndex(x=>x.id===obj.id);
+  if(i<0)arr.push(obj);else arr[i]=obj;
+  if(S.demo){render();return}
+  if(S.db){
+    const path=(kind==='m'?'muebles/':'reprocesos/')+obj.id;const body=JSON.parse(JSON.stringify(obj));delete body.id;
+    S.writeQ[path]=(S.writeQ[path]||Promise.resolve()).then(()=>S.db.doc(path).set(body)).catch(e=>{
+      if(e&&e.code==='quota_exceeded')toast('La base de datos está llena: borra muebles entregados antiguos.');
+      else if(e&&e.code==='invalid_argument')toast('No tienes permiso para guardar cambios aquí.');
+      else toast('No se pudo guardar. Revisa tu conexión.')});
+  }else saveLocal();
+  render();
+}
+function del(kind,id){
+  const arr=kind==='m'?S.m:S.r;const i=arr.findIndex(x=>x.id===id);if(i>=0)arr.splice(i,1);
+  if(!S.demo){if(S.db)S.db.doc((kind==='m'?'muebles/':'reprocesos/')+id).delete().catch(()=>toast('No se pudo borrar.'));else saveLocal()}
+  render();
+}
+async function initDb(){
+  const use=window.claude&&window.claude.use;
+  const db=use?await window.claude.use('db').catch(()=>null):null;
+  if(!db){loadLocal();S.mode='local';render();return}
+  S.db=db;S.mode='compartido';
+  let got=0;const timer=setTimeout(()=>{if(got<2){S.mode='lento';render()}},10000);
+  const sub=(col,key)=>db.collection(col).onSnapshot(s=>{
+      S[key]=s.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+      if(!s.metadata.fromCache){got++;if(got>=2){clearTimeout(timer);if(S.mode==='lento')S.mode='compartido'}}
+      if(!S.demo)render()},
+    e=>{clearTimeout(timer);S.mode='error';render()});
+  sub('muebles','m');sub('reprocesos','r');
+  render();
+}
+
+/* ---------- reglas ---------- */
+const stageOf=m=>STAGES[SI[m.etapa]??0];
+const enEtapa=m=>m.desde?diff(m.desde,today()):0;
+function move(m,etapa,txt){m.etapa=etapa;m.desde=today();logIt(m,txt||('Pasó a '+STAGES[SI[etapa]].n))}
+function logIt(m,txt){m.log=(m.log||[]).concat({t:new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}),q:who(),x:txt}).slice(-60)}
+function flags(m){
+  const f=[],t=today();
+  if(m.prioridad==='Urgente')f.push(['r','Urgente']);
+  if(m.etapa!=='entregado'&&m.fPrometida&&m.fPrometida<t)f.push(['r','Vencido '+diff(m.fPrometida,t)+' d']);
+  else if(m.etapa!=='entregado'&&m.fPrometida&&diff(t,m.fPrometida)<=3)f.push(['w','Promesa '+fmtS(m.fPrometida)]);
+  if(m.etapa==='transito'&&m.fEstipulada&&m.fEstipulada<t)f.push(['w','Maquilador atrasado']);
+  if(['calidad','empaque','liberacion','programar'].includes(m.etapa)&&enEtapa(m)>=3)f.push(['w','Detenido '+enEtapa(m)+' d']);
+  const pi=pedidoIncompleto(m);if(pi.length&&SI[m.etapa]>=SI.empaque&&m.etapa!=='entregado')f.push(['w','Pedido incompleto']);
+  if(m.etapa==='entregado'&&m.conformidad)f.push([m.conformidad==='Conforme'?'g':'w',m.conformidad]);
+  return f;
+}
+function pedidoIncompleto(m){if(!m.pedido)return[];return S.m.filter(o=>o.id!==m.id&&o.pedido===m.pedido&&SI[o.etapa]<SI.programar)}
+function nextRepro(){const n=S.r.map(r=>parseInt(String(r.folio).replace(/\D/g,''))||0);return 'R-'+String((n.length?Math.max(...n):0)+1).padStart(3,'0')}
+
+/* ---------- vistas ---------- */
+function view(){return (location.hash||'#tablero').slice(1)}
+function render(){
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+view()));
+  renderKpis();
+  const v=view();
+  const mainEl=$('main');
+  const bn=banner();
+  mainEl.innerHTML=bn+(v==='entregas'?vEntregas():v==='reprocesos'?vRepro():v==='indicadores'?vInd():v==='datos'?vDatos():vTablero());
+  if(v==='tablero'){const q=$('q');if(q&&document.activeElement!==q&&S.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length);S.focusQ=false}}
+  if(S.open){const m=S.m.find(x=>x.id===S.open);const k=S.open==='nuevo'?'nuevo':JSON.stringify([m,m&&S.r.find(r=>r.id===m.repro),S.r.length]);if(k!==S.pk){S.pk=k;renderPanel()}}
+}
+function banner(){
+  if(S.demo)return `<div class="banner"><b>Estás viendo un ejemplo.</b> Nada de lo que hagas se guarda. <button class="btn sm" data-act="salirDemo">Salir del ejemplo</button></div>`;
+  if(S.mode==='local')return `<div class="banner">Modo local: los datos se guardan solo en este navegador. Abre la página desde su liga de Claude para que todo el equipo vea lo mismo.</div>`;
+  if(S.mode==='lento')return `<div class="banner">Aún no se pueden traer los datos del equipo; lo que ves puede no estar al día.</div>`;
+  if(S.mode==='error')return `<div class="banner">Se perdió la conexión con los datos del equipo. Recarga la página para reintentar.</div>`;
+  return '';
+}
+function renderKpis(){
+  const act=S.m.filter(m=>m.etapa!=='entregado'),t=today();
+  const enCedis=S.m.filter(m=>['calidad','reproceso','empaque','liberacion','programar','programado'].includes(m.etapa));
+  const det=S.m.filter(m=>['calidad','empaque','liberacion','programar'].includes(m.etapa)&&enEtapa(m)>=3).length;
+  const venc=act.filter(m=>m.fPrometida&&m.fPrometida<t).length;
+  const hoy=S.m.filter(m=>m.etapa==='programado'&&m.entrega&&m.entrega.fecha===t).length;
+  const rep=S.r.filter(r=>r.estado!=='Cerrado').length;
+  $('kpis').innerHTML=[[enCedis.length,'Muebles en el CEDIS'],[hoy,'Entregas programadas hoy'],[det,'Detenidos 3 días o más',det>0],[venc,'Con promesa vencida',venc>0],[rep,'Reprocesos abiertos',rep>0]]
+   .map(([n,l,a])=>`<div class="kpi${a?' alert':''}"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+function match(m){const q=S.q.toLowerCase();if(!q)return true;return [m.folio,m.mueble,m.cliente,m.pedido,m.maquilador,m.vendedora].some(x=>String(x||'').toLowerCase().includes(q))}
+function card(m){
+  const fl=flags(m);
+  return `<button class="tag" data-act="abrir" data-id="${h(m.id)}"><div class="f">${h(m.folio||'Sin folio')}</div><div class="m">${h(m.mueble)}</div>
+  <div class="c">${h(m.cliente||'')}${m.pedido?' · Ped. '+h(m.pedido):''}</div>
+  <div class="c">${m.etapa==='transito'?'Llega '+fmtS(m.fEstipulada)+' · '+h(m.maquilador||''):m.etapa==='programado'&&m.entrega?fmt(m.entrega.fecha)+' · '+h(m.entrega.ventana||''):m.etapa==='entregado'?'Entregado '+fmtS(m.fEntrega):enEtapa(m)+' d en esta etapa'}</div>
+  ${fl.length?`<div class="chips">${fl.map(([c,t])=>`<span class="chip ${c}">${h(t)}</span>`).join('')}</div>`:''}</button>`;
+}
+function vTablero(){
+  if(!S.m.length)return `<div class="hero"><h2>El CEDIS está vacío</h2><p>Da de alta cada mueble cuando el maquilador tenga su orden, o importa tu Programa desde la pestaña Importar / exportar. Desde aquí lo llevas por recepción, calidad, empaque, liberación, programación de entrega y conformidad del cliente.</p><div class="row"><button class="btn pri" data-act="nuevo">Dar de alta un mueble</button><button class="btn" data-act="demo">Ver con datos de ejemplo</button></div></div>`;
+  const list=S.m.filter(match);
+  const old=new Date();old.setDate(old.getDate()-14);const lim=iso(old);
+  return `<div class="tools"><input id="q" type="search" placeholder="Buscar folio, cliente, pedido, maquilador…" value="${h(S.q)}"></div>
+  <div class="board">${STAGES.map(s=>{let ms=list.filter(m=>m.etapa===s.id);if(s.id==='entregado')ms=ms.filter(m=>(m.fEntrega||'')>=lim);
+    ms.sort((a,b)=>(b.prioridad==='Urgente')-(a.prioridad==='Urgente')||String(a.fPrometida||'9').localeCompare(String(b.fPrometida||'9')));
+    return `<section class="col"><h3>${s.n} <small>${ms.length}</small></h3>${ms.map(card).join('')||`<div class="empty">${h(s.h)}</div>`}</section>`}).join('')}</div>
+  <p class="rule">Entregado muestra las últimas dos semanas. Las tarjetas se ordenan por urgencia y fecha prometida al cliente.</p>`;
+}
+function weekStart(off){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d}
+function vEntregas(){
+  const ws=weekStart(S.week),t=today();
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);return iso(d)});
+  const prog=S.m.filter(m=>['programado','ruta','entregado'].includes(m.etapa)&&m.entrega&&m.entrega.fecha);
+  const pend=S.m.filter(m=>m.etapa==='programar');
+  const sinLib=S.m.filter(m=>m.etapa==='liberacion');
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Semana del ${fmtS(days[0])} al ${fmtS(days[6])}</h2>
+   <div class="row"><button class="btn sm" data-act="sem" data-d="-1">← Anterior</button><button class="btn sm" data-act="sem" data-d="0">Esta semana</button><button class="btn sm" data-act="sem" data-d="1">Siguiente →</button></div></div>
+  <div class="week">${days.map(d=>{const ms=prog.filter(m=>m.entrega.fecha===d);return `<div class="day${d===t?' today':''}"><div class="d">${fmt(d)} <small>${ms.length||''}</small></div>
+    ${ms.map(m=>`<button class="tag" data-act="abrir" data-id="${h(m.id)}"><div class="f">${h(m.folio)}</div><div class="m">${h(m.mueble)}</div><div class="c">${h([m.entrega.ventana,m.entrega.tipo].filter(Boolean).join(' · '))}</div><div class="c">${h((m.entrega.cuadrilla||[]).join(', ')||m.entrega.flete||'')}</div><div class="chips"><span class="chip ${m.etapa==='entregado'?'g':''}">${h(stageOf(m).n)}</span></div></button>`).join('')}
+    ${ms.length?`<button class="link" data-act="ruta" data-d="${d}">Copiar hoja de ruta</button>`:''}</div>`}).join('')}</div>
+  <div class="grid2" style="margin-top:24px"><div><h3>Listos para programar (${pend.length})</h3>${pend.map(card).join('')||'<p class="empty">Nada pendiente.</p>'}</div>
+  <div><h3>Esperando liberación (${sinLib.length})</h3><p class="rule">Sin liquidación del cliente y Vo.Bo. de Coordinación no sale el mueble.</p>${sinLib.map(card).join('')||'<p class="empty">Nada pendiente.</p>'}</div></div>`;
+}
+function vRepro(){
+  const rs=S.r.slice().sort((a,b)=>(a.estado==='Cerrado')-(b.estado==='Cerrado')||String(b.fecha).localeCompare(String(a.fecha)));
+  if(!rs.length)return `<h2>Reprocesos</h2><p class="empty">No hay órdenes de reproceso. Se generan solas cuando un mueble no pasa calidad o el cliente no lo recibe conforme.</p>`;
+  return `<h2>Reprocesos</h2><div class="scroll"><table class="stack"><thead><tr><th>Folio</th><th>Fecha</th><th>Mueble</th><th>Maquilador</th><th>Falla</th><th>Responsable</th><th class="n">Costo</th><th>Nueva fecha</th><th>Estado</th></tr></thead><tbody>
+  ${rs.map(r=>{const m=S.m.find(x=>x.id===r.mid);return `<tr><td><b>${h(r.folio)}</b></td><td>${fmtS(r.fecha)}</td><td>${m?`<button class="link" data-act="abrir" data-id="${h(m.id)}">${h(r.orden)} · ${h(r.mueble)}</button>`:h(r.orden)+' · '+h(r.mueble)}</td><td>${h(r.maquilador)}</td><td>${h(r.falla)}</td><td>${h(r.responsable)}</td><td class="n">${r.costo?'$'+Number(r.costo).toLocaleString('es-MX'):''}</td><td>${fmtS(r.nuevaFecha)}</td><td>${r.estado==='Cerrado'?'Cerrado '+fmtS(r.fRecepcion):`<span class="chip w">Abierto · ${diff(r.fecha,today())} d</span>`}</td></tr>`}).join('')}
+  </tbody></table></div>`;
+}
+function pct(a,b){return b?Math.round(a/b*100)+'%':'—'}
+function vInd(){
+  const t=today(),m30=new Date();m30.setDate(m30.getDate()-30);const lim=iso(m30);
+  const ent=S.m.filter(m=>m.fEntrega&&m.fEntrega>=lim);
+  const atiempo=ent.filter(m=>!m.fPrometida||m.fEntrega<=m.fPrometida).length;
+  const rec=S.m.filter(m=>m.fRecepcion&&m.fRecepcion>=lim);
+  const maqOk=rec.filter(m=>!m.fEstipulada||m.fRecepcion<=m.fEstipulada).length;
+  const aprob=S.m.filter(m=>m.pagoFinal&&m.pagoFinal>=lim);
+  const primera=aprob.filter(m=>!S.r.some(r=>r.mid===m.id&&r.origen!=='cliente')).length;
+  const ciclo=S.m.filter(m=>m.fRecepcion&&m.fEnvio&&m.fEnvio>=lim).map(m=>diff(m.fRecepcion,m.fEnvio));
+  const prom=ciclo.length?(ciclo.reduce((a,b)=>a+b,0)/ciclo.length).toFixed(1):'—';
+  const conf=ent.filter(m=>m.conformidad==='Conforme').length;
+  const r30=S.r.filter(r=>r.fecha>=lim);const byResp={},byMaq={};
+  r30.forEach(r=>{byResp[r.responsable||'—']=(byResp[r.responsable||'—']||0)+1;byMaq[r.maquilador||'—']=(byMaq[r.maquilador||'—']||0)+1});
+  const bars=o=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...e.map(x=>x[1]));return e.map(([k,v])=>`<div class="bar"><span>${h(k)}</span><div><i style="width:${v/mx*100}%"></i></div><b class="n">${v}</b></div>`).join('')||'<p class="empty">Sin reprocesos en el periodo.</p>'};
+  const det=S.m.filter(m=>['calidad','reproceso','empaque','liberacion','programar'].includes(m.etapa)).sort((a,b)=>enEtapa(b)-enEtapa(a)).slice(0,8);
+  return `<h2>Últimos 30 días</h2><div class="tiles">
+   <div class="tile"><b>${pct(atiempo,ent.length)}</b><p>Entregas al cliente a tiempo · ${atiempo} de ${ent.length}</p></div>
+   <div class="tile"><b>${pct(maqOk,rec.length)}</b><p>Maquiladores a tiempo · ${maqOk} de ${rec.length} recibidos</p></div>
+   <div class="tile"><b>${pct(primera,aprob.length)}</b><p>Calidad a la primera · ${primera} de ${aprob.length} aprobados</p></div>
+   <div class="tile"><b>${prom}</b><p>Días promedio de recepción a envío</p></div>
+   <div class="tile"><b>${pct(conf,ent.length)}</b><p>Clientes conformes · ${conf} de ${ent.length}</p></div></div>
+  <div class="grid2"><div><h3>Reprocesos por responsable</h3>${bars(byResp)}<h3 style="margin-top:18px">Reprocesos por maquilador</h3>${bars(byMaq)}</div>
+  <div><h3>Más tiempo detenidos en el CEDIS</h3>${det.length?`<table><tbody>${det.map(m=>`<tr><td><button class="link" data-act="abrir" data-id="${h(m.id)}">${h(m.folio)} · ${h(m.mueble)}</button></td><td>${h(stageOf(m).n)}</td><td class="n"><b>${enEtapa(m)} d</b></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nada detenido.</p>'}</div></div>`;
+}
+const COLS=['Folio','Mueble','Estado','Prioridad','Pedido','Cliente','Vendedora','Tipo','Fecha prometida al cliente','Maquilador','Fecha de orden','Fecha estipulada','Costo revisado','Anticipo a maquilador','Fecha de recepción','Calidad estructura','Calidad estética','Pago final a maquilador','Fecha de empaque','Liquidación del cliente','Liberado para envío','Tipo de envío','Flete','Fecha de envío','Fecha de entrega','Conformidad del cliente','Notas'];
+const ESTADO={transito:'En maquila',calidad:'Recibido',reproceso:'En reproceso',empaque:'Recibido',liberacion:'Empacado',programar:'Liberado',programado:'Liberado',ruta:'Enviado',entregado:'Enviado'};
+function vDatos(){
+  return `<h2>Importar / exportar</h2><div class="grid2"><div class="box soft"><h3>Pasar al Tablero de Malú</h3><p class="rule">Copia todos los muebles con las mismas 27 columnas de la pestaña Programa y pégalos debajo del encabezado.</p><button class="btn pri" data-act="exportar">Copiar tabla</button></div>
+  <div class="box soft"><h3>Traer desde el Programa</h3><p class="rule">Copia las filas del Programa (sin el encabezado) y pégalas aquí. Se dan de alta los folios que no existan; la etapa se toma de las fechas que ya tengan.</p>
+  <textarea id="imp" placeholder="Pega aquí las filas…" style="min-height:120px"></textarea><div class="err" id="imperr"></div><button class="btn pri" data-act="importar">Importar</button></div></div>`;
+}
+
+/* ---------- panel ---------- */
+function steps(m){const i=SI[m.etapa];return `<div class="steps" aria-hidden="true">${STAGES.map((s,j)=>`<i class="${j<i?'d':j===i?'n':''}"></i>`).join('')}</div><div class="c" style="color:var(--mut);font-size:13px">Etapa ${i+1} de ${STAGES.length}: <b style="color:var(--ink)">${h(STAGES[i].n)}</b> · ${enEtapa(m)} d</div>`}
+function cks(group,prefix,done){return CK[group].map((t,i)=>`<label class="ck"><input type="checkbox" id="${prefix}${i}" ${done&&done.includes(i)?'checked':''}> ${h(t)}</label>`).join('')}
+const allCk=(group,prefix)=>CK[group].every((_,i)=>$(prefix+i)?.checked);
+const ckList=(group,prefix)=>CK[group].map((_,i)=>$(prefix+i)?.checked?i:-1).filter(i=>i>=0);
+function reproForm(origen){return `<div id="repf" ${origen==='cliente'?'':'hidden'}><h3>Orden de reproceso ${h(nextRepro())}</h3>
+  <label class="f">¿Qué falla tiene?<textarea id="rfalla"></textarea></label>
+  <div class="grid2"><label class="f">Responsable<select id="rresp"><option>Maquilador</option><option>Manush</option></select></label>
+  <label class="f">Costo del reproceso<input id="rcosto" type="number" min="0" inputmode="decimal" placeholder="$"></label></div>
+  <label class="f">Nueva fecha estipulada<input id="rfecha" type="date"></label>
+  <button class="btn red" data-act="reproceso" data-o="${origen}">Generar orden de reproceso</button></div>`}
+function action(m){
+  const t=today(),e=m.entrega||{};
+  switch(m.etapa){
+  case'transito':return `<h3>Recibir en el CEDIS</h3><p class="rule">Sin orden no se recibe. Recibir no libera el pago: lo libera la calidad aprobada.</p>
+    <label class="f">Fecha de recepción<input id="frec" type="date" value="${t}"></label><button class="btn pri" data-act="recibir">Recibir mueble</button>`;
+  case'calidad':return `<h3>Revisión de calidad</h3><div class="grid2"><div><b>Estructura</b>${cks('estructura','ce',m.qE)}<label class="f">Revisó<input id="qep" value="Humberto"></label></div>
+    <div><b>Estética</b>${cks('estetica','cs',m.qS)}<label class="f">Revisó<input id="qsp" value="Diseño"></label></div></div>
+    <div class="err" id="qerr"></div><div class="row"><button class="btn pri" data-act="aprobar">Aprobar y liberar pago final</button><button class="btn" data-act="falla">Tiene falla</button></div>
+    <p class="rule">Toda falla genera una orden de reproceso.</p>${reproForm('calidad')}`;
+  case'reproceso':{const r=S.r.find(x=>x.id===m.repro);return `<h3>En reproceso${r?' · '+h(r.folio):''}</h3>${r?`<dl class="kv"><dt>Falla</dt><dd>${h(r.falla)}</dd><dt>Responsable</dt><dd>${h(r.responsable)}</dd><dt>Nueva fecha</dt><dd>${fmt(r.nuevaFecha)}</dd></dl>`:''}
+    <label class="f" style="margin-top:10px">Fecha en que regresó<input id="frr" type="date" value="${t}"></label><button class="btn pri" data-act="regreso">Regresó: volver a calidad</button>`}
+  case'empaque':return `<h3>Empaque</h3>${cks('empaque','ck',m.qP)}<label class="f">Número de bultos<input id="bultos" type="number" min="1" value="${h(m.bultos||1)}"></label>
+    <div class="err" id="perr"></div><button class="btn pri" data-act="empacar">Mueble empacado</button><p class="rule">Al empacar se avisa a Ventas para pedir la liquidación al cliente.</p>`;
+  case'liberacion':return `<h3>Liberación para envío</h3>
+    <label class="ck"><input type="checkbox" data-act="lib" data-k="liquidacion" ${m.liquidacion?'checked':''}> Administración confirmó la liquidación del cliente ${m.liquidacion?'<small>('+fmtS(m.liquidacion)+')</small>':''}</label>
+    <label class="ck"><input type="checkbox" data-act="lib" data-k="liberado" ${m.liberado?'checked':''}> Coordinación liberó el producto ${m.liberado?'<small>('+fmtS(m.liberado)+')</small>':''}</label>
+    <div class="err" id="lerr"></div><button class="btn pri" data-act="liberar">Pasar a programar entrega</button><p class="rule">Sin liberación no sale el mueble.</p>`;
+  case'programar':{const pi=pedidoIncompleto(m);return `<h3>Programar entrega</h3>${pi.length?`<div class="msg"><b>Ojo: faltan piezas del pedido ${h(m.pedido)}.</b>\n${pi.map(o=>h(o.folio+' '+o.mueble+' — '+stageOf(o).n)).join('\n')}</div>`:''}
+    <div class="grid2"><label class="f">Tipo de envío<select id="etipo">${['Local','Foráneo'].map(o=>`<option ${e.tipo===o?'selected':''}>${o}</option>`).join('')}</select></label>
+    <label class="f">Flete elegido por el cliente<input id="eflete" value="${h(e.flete||'')}" placeholder="Propio, paquetería…"></label>
+    <label class="f">Fecha de entrega<input id="efecha" type="date" value="${h(e.fecha||'')}"></label>
+    <label class="f">Horario<select id="event">${['9:00 a 13:00','13:00 a 17:00','17:00 a 20:00','Todo el día'].map(o=>`<option ${e.ventana===o?'selected':''}>${o}</option>`).join('')}</select></label></div>
+    <b>Embarque</b><div class="row">${CREW.map((c,i)=>`<label class="ck"><input type="checkbox" id="cr${i}" ${(e.cuadrilla||[]).includes(c)?'checked':''}> ${c}</label>`).join('')}</div>
+    <label class="f">Dirección de entrega<textarea id="edir">${h(e.direccion||m.direccion||'')}</textarea></label>
+    <label class="f">Teléfono del cliente<input id="etel" type="tel" value="${h(m.telefono||'')}"></label>
+    ${m.fPrometida?`<p class="rule">Fecha prometida al cliente: ${fmt(m.fPrometida)}</p>`:''}
+    <div class="err" id="eerr"></div><button class="btn pri" data-act="programar">Programar entrega</button>`}
+  case'programado':return `<h3>Entrega programada</h3><dl class="kv"><dt>Fecha</dt><dd>${fmt(e.fecha)} · ${h(e.ventana)}</dd><dt>Envío</dt><dd>${h(e.tipo)} · ${h(e.flete||'—')}</dd><dt>Embarque</dt><dd>${h((e.cuadrilla||[]).join(', ')||'—')}</dd><dt>Dirección</dt><dd>${h(e.direccion||'—')}</dd></dl>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="salir">Salió a ruta</button><button class="btn" data-act="reprogramar">Reprogramar</button></div>`;
+  case'ruta':return `<h3>Registrar entrega</h3><label class="f">Fecha de entrega<input id="fent" type="date" value="${t}"></label>
+    <label class="f">Conformidad del cliente<select id="conf"><option>Conforme</option><option>Con observaciones</option><option>No conforme</option></select></label>
+    <label class="f">Observaciones<textarea id="cobs"></textarea></label><div class="err" id="cerr"></div><button class="btn pri" data-act="entregar">Registrar entrega</button>
+    <p class="rule">Si el cliente no lo recibe conforme, se genera una orden de reproceso.</p>`;
+  case'entregado':return `<h3>Entregado</h3><dl class="kv"><dt>Fecha</dt><dd>${fmt(m.fEntrega)}</dd><dt>Conformidad</dt><dd>${h(m.conformidad||'—')}</dd><dt>A tiempo</dt><dd>${!m.fPrometida?'—':m.fEntrega<=m.fPrometida?'Sí':'No, '+diff(m.fPrometida,m.fEntrega)+' d tarde'}</dd>${m.obs?`<dt>Notas</dt><dd>${h(m.obs)}</dd>`:''}</dl>`;
+  }return '';
+}
+function avisos(m){
+  const a=[],e=m.entrega||{};
+  if(m.etapa==='reproceso'){const r=S.r.find(x=>x.id===m.repro);if(r)a.push(['Al maquilador',`${m.maquilador||'Maquilador'}: el mueble ${m.folio} (${m.mueble}) no pasó calidad. Falla: ${r.falla}. Orden de reproceso ${r.folio}, nueva fecha ${fmtS(r.nuevaFecha)}.`])}
+  if(m.pagoFinal&&SI[m.etapa]>=SI.empaque&&SI[m.etapa]<=SI.liberacion)a.push(['A Administración',`Calidad aprobada el ${fmtS(m.pagoFinal)}: favor de liberar el pago final a ${m.maquilador||'el maquilador'} por ${m.folio} (${m.mueble}).`]);
+  if(m.etapa==='liberacion')a.push(['A Ventas',`${m.vendedora?m.vendedora+': ':''}el ${m.mueble} (${m.folio}) del pedido ${m.pedido||''} de ${m.cliente||''} ya está empacado. Favor de solicitar la liquidación al cliente.`]);
+  if(m.etapa==='programado')a.push(['Al cliente',`Hola ${m.cliente||''}, le escribimos de Manush. Le confirmamos la entrega de su ${m.mueble} el ${fmt(e.fecha)}, en horario de ${e.ventana}. Por favor confírmenos que habrá alguien para recibirlo. ¡Gracias!`,m.telefono]);
+  if(m.etapa==='programado'||m.etapa==='ruta')a.push(['A Ventas',`${m.vendedora?m.vendedora+': ':''}${m.mueble} (${m.folio}) de ${m.cliente||''} sale ${fmt(e.fecha)}, ${e.ventana}.`]);
+  if(!a.length)return '';
+  return `<div class="box soft"><h3>Avisos listos para enviar</h3>${a.map(([who,txt,tel],i)=>{const ph=String(tel||'').replace(/\D/g,'');const wa='https://wa.me/'+(ph?(ph.length===10?'52'+ph:ph):'')+'?text='+encodeURIComponent(txt);
+   return `<div><b style="font-size:13px">${h(who)}</b><div class="msg" id="av${i}">${h(txt)}</div><div class="row"><button class="btn sm" data-act="copiar" data-t="av${i}">Copiar</button><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" href="${h(wa)}" target="_blank" rel="noopener">Abrir en WhatsApp</a></div></div>`}).join('')}</div>`;
+}
+function datosForm(m){
+  const f=(id,l,v,type)=>`<label class="f">${l}<input id="${id}" ${type?`type="${type}"`:''} value="${h(v||'')}"></label>`;
+  return `${f('dfolio','Folio',m.folio)}${f('dmueble','Mueble',m.mueble)}<div class="grid2">${f('dpedido','Pedido',m.pedido)}${f('dcliente','Cliente',m.cliente)}${f('dvend','Vendedora',m.vendedora)}${f('dmaq','Maquilador',m.maquilador)}${f('dfest','Fecha estipulada (maquilador)',m.fEstipulada,'date')}${f('dfprom','Fecha prometida al cliente',m.fPrometida,'date')}
+  <label class="f">Prioridad<select id="dprio">${['Normal','Urgente'].map(o=>`<option ${m.prioridad===o?'selected':''}>${o}</option>`).join('')}</select></label>${f('dtel','Teléfono del cliente',m.telefono,'tel')}</div>
+  <label class="f">Dirección<textarea id="ddir">${h(m.direccion||'')}</textarea></label><label class="f">Notas<textarea id="dnotas">${h(m.notas||'')}</textarea></label>`;
+}
+function renderPanel(){
+  const p=$('panel');
+  if(S.open==='nuevo'){p.innerHTML=`<div class="ah"><h2 style="margin:0">Nuevo mueble</h2><button class="btn sm x" data-act="cerrar">Cerrar</button></div><div class="ab">${datosForm({prioridad:'Normal'})}
+   <label class="f">¿Dónde está hoy?<select id="detapa"><option value="transito">Con el maquilador (por llegar)</option><option value="calidad">Ya llegó al CEDIS</option></select></label>
+   <div class="err" id="nerr"></div><button class="btn pri" data-act="crear">Dar de alta</button></div>`;return}
+  const m=S.m.find(x=>x.id===S.open);if(!m){closePanel();return}
+  const keep=p.scrollTop;
+  p.innerHTML=`<div class="ah"><div><div class="lbl" style="font-weight:800;font-size:24px;line-height:1.1">${h(m.folio)}</div><div>${h(m.mueble)}</div><div style="color:var(--mut);font-size:14px">${h(m.cliente||'')}${m.pedido?' · Pedido '+h(m.pedido):''}${m.maquilador?' · '+h(m.maquilador):''}</div></div><button class="btn sm x" data-act="cerrar">Cerrar</button></div>
+  <div class="ab">${steps(m)}<div class="box">${action(m)}</div>${avisos(m)}
+  <details class="box soft"><summary><b>Datos del mueble</b></summary><div style="margin-top:10px">${datosForm(m)}<button class="btn" data-act="guardar">Guardar datos</button></div></details>
+  <details class="box soft"><summary><b>Historial</b> (${(m.log||[]).length})</summary><ul class="log" style="margin-top:8px">${(m.log||[]).slice().reverse().map(l=>`<li>${h(l.t)} · <b>${h(l.q)}</b> · ${h(l.x)}</li>`).join('')}</ul></details>
+  <div class="row">${SI[m.etapa]>0?`<button class="link" data-act="atras">Regresar a la etapa anterior</button>`:''}<span style="flex:1"></span><button class="link" data-act="borrar">Borrar mueble</button></div>
+  <div id="borrarc"></div></div>`;
+  p.scrollTop=keep;
+}
+function openPanel(id){S.open=id;S.pk=null;renderPanel();$('panel').classList.add('on');$('shade').classList.add('on');$('panel').scrollTop=0;$('panel').querySelector('button')?.focus()}
+function closePanel(){S.open=null;S.pk=null;$('panel').classList.remove('on');$('shade').classList.remove('on')}
+function readDatos(m){m.folio=val('dfolio');m.mueble=val('dmueble');m.pedido=val('dpedido');m.cliente=val('dcliente');m.vendedora=val('dvend');m.maquilador=val('dmaq');m.fEstipulada=val('dfest');m.fPrometida=val('dfprom');m.prioridad=val('dprio');m.telefono=val('dtel');m.direccion=val('ddir');m.notas=val('dnotas');return m}
+const cur=()=>JSON.parse(JSON.stringify(S.m.find(x=>x.id===S.open)));
+const err=(id,t)=>{const e=$(id);if(e)e.textContent=t;return false};
+
+/* ---------- acciones ---------- */
+const ACT={
+ nuevo(){openPanel('nuevo')},
+ cerrar:closePanel,
+ abrir(el){openPanel(el.dataset.id)},
+ crear(){const m=readDatos({id:uid(),log:[]});if(!m.folio||!m.mueble)return err('nerr','Pon al menos folio y mueble.');
+   if(S.m.some(o=>o.folio===m.folio))return err('nerr','Ya existe un mueble con ese folio.');
+   m.etapa=val('detapa');m.desde=today();if(m.etapa==='calidad')m.fRecepcion=today();logIt(m,'Alta en '+STAGES[SI[m.etapa]].n);put('m',m);openPanel(m.id);toast('Mueble dado de alta')},
+ guardar(){const m=readDatos(cur());logIt(m,'Editó datos');put('m',m);toast('Datos guardados')},
+ recibir(){const m=cur();m.fRecepcion=val('frec')||today();move(m,'calidad','Recibido en CEDIS');put('m',m);toast('Recibido: pasa a calidad')},
+ falla(){const f=$('repf');f.hidden=false;$('rfalla').focus()},
+ aprobar(){if(!allCk('estructura','ce')||!allCk('estetica','cs'))return err('qerr','Marca todos los puntos de estructura y estética. Si alguno no pasa, usa “Tiene falla”.');
+   const m=cur();m.qE=ckList('estructura','ce');m.qS=ckList('estetica','cs');m.calidadE='Aprobada · '+val('qep');m.calidadS='Aprobada · '+val('qsp');m.pagoFinal=today();
+   move(m,'empaque','Calidad aprobada (estructura: '+val('qep')+', estética: '+val('qsp')+'). Pago final liberado');put('m',m);toast('Calidad aprobada: avisa a Administración')},
+ reproceso(el){const falla=val('rfalla');if(!falla)return err(el.dataset.o==='cliente'?'cerr':'qerr','Describe la falla.');
+   const m=cur(),r={id:uid(),folio:nextRepro(),fecha:today(),mid:m.id,orden:m.folio,mueble:m.mueble,maquilador:m.maquilador||'',falla,responsable:val('rresp'),costo:val('rcosto'),nuevaFecha:val('rfecha'),estado:'Abierto',origen:el.dataset.o};
+   if(el.dataset.o==='calidad'){m.qE=ckList('estructura','ce');m.qS=ckList('estetica','cs');m.calidadE=allCk('estructura','ce')?'Aprobada':'Con falla';m.calidadS=allCk('estetica','cs')?'Aprobada':'Con falla'}
+   else{m.fEntrega=val('fent');m.conformidad='No conforme';m.obs=val('cobs')}
+   m.repro=r.id;if(r.nuevaFecha)m.fEstipulada=r.nuevaFecha;put('r',r);move(m,'reproceso','Orden de reproceso '+r.folio+': '+falla);put('m',m);toast('Orden '+r.folio+' generada')},
+ regreso(){const m=cur(),r=S.r.find(x=>x.id===m.repro);if(r){const rr=Object.assign({},r,{estado:'Cerrado',fRecepcion:val('frr')||today()});put('r',rr)}
+   m.qE=[];m.qS=[];move(m,'calidad','Regresó de reproceso');put('m',m)},
+ empacar(){if(!allCk('empaque','ck'))return err('perr','Completa la lista de empaque.');const m=cur();m.qP=ckList('empaque','ck');m.bultos=val('bultos')||1;m.fEmpaque=today();
+   move(m,'liberacion','Empacado en '+m.bultos+' bulto(s)');put('m',m);toast('Empacado: avisa a Ventas')},
+ lib(el){const m=cur(),k=el.dataset.k;m[k]=el.checked?today():'';logIt(m,(el.checked?'Marcó ':'Desmarcó ')+(k==='liquidacion'?'liquidación del cliente':'liberación de Coordinación'));put('m',m)},
+ liberar(){const m=cur();if(!m.liquidacion||!m.liberado)return err('lerr','Faltan la liquidación y el Vo.Bo. de Coordinación.');move(m,'programar','Liberado para envío');put('m',m)},
+ programar(){const fecha=val('efecha');if(!fecha)return err('eerr','Elige la fecha de entrega.');const m=cur();
+   m.entrega={tipo:val('etipo'),flete:val('eflete'),fecha,ventana:val('event'),cuadrilla:CREW.filter((_,i)=>$('cr'+i).checked),direccion:val('edir')};m.telefono=val('etel');
+   if(m.entrega.tipo==='Local'&&!m.entrega.cuadrilla.length)return err('eerr','Asigna al menos a una persona de embarque.');
+   move(m,'programado','Entrega programada '+fmt(fecha)+' '+m.entrega.ventana);put('m',m);toast('Entrega programada: avisa al cliente')},
+ reprogramar(){const m=cur();move(m,'programar','Se va a reprogramar');put('m',m)},
+ salir(){const m=cur();m.fEnvio=today();move(m,'ruta','Salió a ruta');put('m',m)},
+ entregar(){const c=val('conf');const m=cur();
+   if(c==='No conforme'){const box=$('cerr').parentElement;if(!$('repf')){box.insertAdjacentHTML('beforeend',reproForm('cliente'));$('rfalla').value=val('cobs');}return err('cerr','Llena la orden de reproceso de abajo.')}
+   m.fEntrega=val('fent')||today();m.conformidad=c;m.obs=val('cobs');move(m,'entregado','Entregado · '+c);put('m',m);toast('Entrega registrada')},
+ atras(){const m=cur();const p=STAGES[SI[m.etapa]-1];move(m,p.id,'Regresó a '+p.n+' (corrección)');put('m',m)},
+ borrar(){$('borrarc').innerHTML=`<div class="msg">¿Borrar ${h(cur().folio)}? No se puede deshacer. <button class="btn sm red" data-act="borrarSi">Sí, borrar</button></div>`},
+ borrarSi(){const id=S.open;closePanel();del('m',id);toast('Mueble borrado')},
+ copiar(el){copy($(el.dataset.t).textContent)},
+ sem(el){S.week=el.dataset.d==='0'?0:S.week+(+el.dataset.d);render()},
+ ruta(el){const d=el.dataset.d;const ms=S.m.filter(m=>m.entrega&&m.entrega.fecha===d);
+   copy('Hoja de ruta · '+fmt(d)+'\n\n'+ms.map((m,i)=>`${i+1}. ${m.folio} · ${m.mueble}${m.bultos?' ('+m.bultos+' bultos)':''}\n   ${m.cliente||''} · ${m.telefono||''}\n   ${m.entrega.direccion||''}\n   ${m.entrega.ventana} · ${(m.entrega.cuadrilla||[]).join(', ')||m.entrega.flete||''}`).join('\n\n'))},
+ exportar(){const rows=S.m.map(m=>[m.folio,m.mueble,ESTADO[m.etapa],m.prioridad,m.pedido,m.cliente,m.vendedora,'',m.fPrometida,m.maquilador,'',m.fEstipulada,'','',m.fRecepcion,m.calidadE,m.calidadS,m.pagoFinal,m.fEmpaque,m.liquidacion,m.liberado,m.entrega&&m.entrega.tipo,m.entrega&&m.entrega.flete,m.fEnvio,m.fEntrega,m.conformidad,m.notas].map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t'));
+   copy(COLS.join('\t')+'\n'+rows.join('\n'))},
+ importar(){const lines=val('imp').split(/\r?\n/).filter(l=>l.trim());let n=0;
+   for(const l of lines){const c=l.split('\t');if(c[0]==='Folio'||!c[0]||!c[1])continue;if(S.m.some(m=>m.folio===c[0].trim()))continue;
+     const g=i=>(c[i]||'').trim(),dt=i=>{const v=g(i);const mm=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return mm?mm[3]+'-'+pad(mm[2])+'-'+pad(mm[1]):/^\d{4}-\d\d-\d\d$/.test(v)?v:''};
+     const m={id:uid(),folio:g(0),mueble:g(1),prioridad:g(3)||'Normal',pedido:g(4),cliente:g(5),vendedora:g(6),fPrometida:dt(8),maquilador:g(9),fEstipulada:dt(11),fRecepcion:dt(14),pagoFinal:dt(17),fEmpaque:dt(18),liquidacion:dt(19),liberado:dt(20),fEnvio:dt(23),fEntrega:dt(24),conformidad:g(25),notas:g(26),log:[]};
+     m.etapa=m.fEntrega?'entregado':m.fEnvio?'ruta':(m.liberado&&m.liquidacion)?'programar':m.fEmpaque?'liberacion':m.pagoFinal?'empaque':m.fRecepcion?'calidad':'transito';
+     m.desde=today();logIt(m,'Importado del Programa');put('m',m);n++}
+   err('imperr',n?'':'No se encontraron filas nuevas.');if(n)toast(n+' muebles importados')},
+ demo(){S.demo=true;S.saved={m:S.m,r:S.r};demoData();render()},
+ salirDemo(){S.demo=false;S.m=S.saved.m;S.r=S.saved.r;closePanel();render()}
+};
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('No se pudo copiar; selecciona el texto y cópialo a mano.')}}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=ACT[el.dataset.act];if(!a)return;if(el.type!=='checkbox')e.preventDefault();a(el)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;S.focusQ=true;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)closePanel()});
+addEventListener('hashchange',render);
+
+function demoData(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)};
+  const mk=(folio,mueble,cliente,pedido,maq,etapa,o)=>Object.assign({id:uid(),folio,mueble,cliente,pedido,maquilador:maq,vendedora:'Fernanda',etapa,desde:d(-1),prioridad:'Normal',fEstipulada:d(-3),fPrometida:d(6),telefono:'5512345678',direccion:'Av. Ejemplo 123, Col. Centro',log:[]},o||{});
+  S.r=[{id:'r1',folio:'R-001',fecha:d(-2),mid:'x',orden:'OF-1040',mueble:'Mesa de centro',maquilador:'Carpintería Ruiz',falla:'Cubierta con veta distinta a la muestra',responsable:'Maquilador',costo:'',nuevaFecha:d(3),estado:'Abierto',origen:'calidad'}];
+  S.m=[mk('OF-1051','Sofá curvo 3 plazas','Andrea López','P-220','Tapicería Hdz','transito',{fEstipulada:d(2)}),
+   mk('OF-1048','Silla comedor (x6)','Jorge Méndez','P-218','Carpintería Ruiz','transito',{fEstipulada:d(-1)}),
+   mk('OF-1046','Credenza nogal','Andrea López','P-220','Carpintería Ruiz','calidad',{fRecepcion:d(-4),desde:d(-4),prioridad:'Urgente'}),
+   Object.assign(mk('OF-1040','Mesa de centro','Lucía Pérez','P-210','Carpintería Ruiz','reproceso',{fRecepcion:d(-3)}),{id:'x',repro:'r1'}),
+   mk('OF-1044','Sillón lounge','Mariana Ortiz','P-215','Tapicería Hdz','empaque',{fRecepcion:d(-2),pagoFinal:d(-1)}),
+   mk('OF-1042','Lámpara de pie','Mariana Ortiz','P-215','Herrería Luna','liberacion',{fRecepcion:d(-5),pagoFinal:d(-4),fEmpaque:d(-3),desde:d(-3),liquidacion:d(-1)}),
+   mk('OF-1039','Cama king','Raúl Vega','P-209','Carpintería Ruiz','programar',{fRecepcion:d(-6),pagoFinal:d(-5),fEmpaque:d(-4),liquidacion:d(-2),liberado:d(-1),fPrometida:d(2)}),
+   mk('OF-1037','Comedor mármol','Sofía Ramos','P-205','Mármoles GDL','programado',{fRecepcion:d(-8),pagoFinal:d(-7),fEmpaque:d(-6),liquidacion:d(-3),liberado:d(-2),bultos:3,entrega:{tipo:'Local',flete:'Propio',fecha:d(0),ventana:'9:00 a 13:00',cuadrilla:['Álvaro','Diego'],direccion:'Calle Roble 45, Zapopan'}}),
+   mk('OF-1035','Banca tejida','Daniel Cruz','P-201','Tejidos Ana','ruta',{fRecepcion:d(-9),fEnvio:d(0),entrega:{tipo:'Foráneo',flete:'Paquetería',fecha:d(0),ventana:'Todo el día',cuadrilla:[],direccion:'Querétaro'}}),
+   mk('OF-1030','Sofá modular','Paola Gil','P-198','Tapicería Hdz','entregado',{fRecepcion:d(-12),pagoFinal:d(-11),fEnvio:d(-3),fEntrega:d(-3),fPrometida:d(-2),conformidad:'Conforme',entrega:{fecha:d(-3)}})];
+}
+
+render();initDb();
+}
+</script>
+</body>
+</html>
